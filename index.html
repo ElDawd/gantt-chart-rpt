@@ -3,368 +3,436 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GANT CHART KELOMPOK 2 RPT - Custom Range</title>
+    <title>GANTT CHART KELOMPOK 2 RPT</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
         :root {
-            --bg-color: #f4f7f6;
-            --text-color: #333;
-            --primary-blue: #007bff;
-            --primary-green: #28a745;
-            --grid-color: #e0e0e0;
-            --bar-cyan: #a0e6e6;
-            --bar-orange: #ff9f43;
-            --bar-yellow: #f1c40f;
-            --bar-purple: #d1c4e9;
-            --bar-pink: #f8bbd0;
-            --header-height: 60px;
-            --row-height: 35px;
+            --bg-body: #f0f2f5;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #d1d5db;
+            --grid-color: #e5e7eb;
+            
+            /* Warna Bar */
+            --bar-cyan: #0ea5e9;
+            --bar-orange: #f97316;
+            --bar-yellow: #eab308;
+            --bar-purple: #8b5cf6;
+            --bar-pink: #ec4899;
+            
+            /* Header */
+            --header-bg: #1e293b;
+            --header-text: #f8fafc;
+            --subheader-bg: #f1f5f9;
+            
+            --row-height: 40px;
+            --header-height: 70px;
         }
 
+        * { box-sizing: border-box; }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background-color: var(--bg-body);
             margin: 0;
-            padding: 20px;
-            color: var(--text-color);
+            padding: 30px;
+            color: var(--text-main);
         }
 
         .container {
-            max-width: 1400px;
+            max-width: 1500px;
             margin: 0 auto;
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            overflow-x: auto;
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- HEADER & CONTROLS --- */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 15px;
         }
 
         h1 {
-            text-align: center;
-            color: #2c3e50;
-            font-size: 24px;
-            text-transform: uppercase;
-            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--header-bg);
+            margin: 0;
         }
 
-        /* Panel Kontrol Atas */
-        .control-panel {
+        .controls {
             display: flex;
+            gap: 12px;
             flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 20px;
-            background: #eef2f5;
-            padding: 15px;
-            border-radius: 6px;
             align-items: center;
         }
 
-        .date-controls {
+        .date-range-panel {
             display: flex;
-            gap: 10px;
             align-items: center;
-            background: white;
-            padding: 10px;
-            border-radius: 4px;
-            border: 1px solid #ddd;
+            gap: 8px;
+            background: var(--subheader-bg);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-size: 13px;
         }
 
-        .date-controls label {
-            font-size: 12px;
-            font-weight: bold;
-            color: #555;
-        }
-
-        .date-controls select {
-            padding: 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+        .date-range-panel select {
+            padding: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
         }
 
         button {
             padding: 8px 16px;
-            background: var(--primary-blue);
-            color: white;
             border: none;
-            border-radius: 4px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 13px;
             cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        button:hover { opacity: 0.9; }
-        button.btn-green { background: var(--primary-green); }
-        button.btn-danger { background: #e74c3c; }
-        button.btn-outline { background: white; color: #333; border: 1px solid #ccc; }
 
-        /* Layout Gantt */
-        .gantt-wrapper {
+        button.btn-primary { background: var(--header-bg); color: white; }
+        button.btn-primary:hover { background: #0f172a; }
+        
+        button.btn-success { background: #10b981; color: white; }
+        button.btn-success:hover { background: #059669; }
+
+        button.btn-danger { background: #ef4444; color: white; }
+        button.btn-danger:hover { background: #dc2626; }
+
+        button.btn-outline { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        button.btn-outline:hover { background: var(--subheader-bg); }
+
+        /* --- GANTT LAYOUT --- */
+        .gantt-container {
             display: flex;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden; /* Penting agar sudut melengkung */
+            background: white;
             position: relative;
             min-width: 1000px;
-            border: 1px solid #ccc;
         }
 
+        /* Kolom Kiri (Tasks) */
         .task-list {
-            width: 220px;
+            width: 250px;
             flex-shrink: 0;
-            border-right: 2px solid #ccc;
-            z-index: 10;
+            border-right: 2px solid var(--border-color);
+            z-index: 20;
             background: white;
         }
 
         .task-header {
             height: var(--header-height);
+            background: var(--header-bg);
+            color: var(--header-text);
             display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            border-bottom: 1px solid #ccc;
-            font-size: 12px;
-            color: #666;
-            background: #fafafa;
+            align-items: flex-end;
+            padding-bottom: 12px;
+            padding-left: 16px;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 1px solid var(--header-bg);
         }
 
         .task-row {
             height: var(--row-height);
             display: flex;
             align-items: center;
-            padding-left: 10px;
-            border-bottom: 1px dashed var(--grid-color);
+            padding: 0 16px;
+            border-bottom: 1px solid var(--grid-color);
             font-size: 13px;
             cursor: pointer;
-            transition: background 0.2s;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            transition: background 0.15s;
+            color: var(--text-main);
         }
-        
-        .task-row:hover {
-            background-color: #eef2f5;
-        }
+        .task-row:nth-child(even) { background: #f9fafb; }
+        .task-row:hover { background: #e0e7ff; color: #3730a3; font-weight: 500; }
 
-        .timeline-container {
+        /* Kolom Kanan (Timeline) */
+        .timeline-wrapper {
             flex-grow: 1;
             position: relative;
-            overflow: visible;
+            overflow-x: auto; /* Scroll khusus timeline */
+        }
+
+        .timeline-content {
+            position: relative;
+            min-width: 100%;
         }
 
         .timeline-header {
             height: var(--header-height);
             position: relative;
-            border-bottom: 1px solid #ccc;
-            background: #fafafa;
+            background: var(--header-bg);
+            border-bottom: 2px solid var(--border-color);
+            z-index: 10;
         }
 
         .timeline-body {
             position: relative;
+            background: white;
         }
 
+        /* Grid & Rows */
         .timeline-row {
             height: var(--row-height);
-            border-bottom: 1px dashed var(--grid-color);
+            border-bottom: 1px solid var(--grid-color);
             position: relative;
         }
+        .timeline-row:nth-child(even) { background: #f9fafb; }
 
-        /* Header Bulan & Minggu */
+        /* Header Desain Kontras */
         .month-header {
             position: absolute;
             top: 0;
-            height: 30px;
-            border-right: 1px solid #ccc;
-            border-bottom: 1px solid #ccc;
-            font-weight: bold;
+            height: 35px;
+            background: var(--header-bg);
+            color: var(--header-text);
+            font-weight: 600;
             font-size: 13px;
             text-align: center;
-            line-height: 30px;
-            background: #f0f4f7;
-            color: #2c3e50;
-            box-sizing: border-box;
+            line-height: 35px;
+            border-right: 1px solid #334155;
         }
 
         .week-header {
             position: absolute;
-            top: 30px;
-            height: 30px;
-            border-right: 1px solid #eee;
-            font-size: 10px;
+            top: 35px;
+            height: 35px;
+            background: var(--subheader-bg);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
             text-align: center;
-            line-height: 30px;
-            color: #888;
-            box-sizing: border-box;
+            line-height: 35px;
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Garis Vertikal Grid */
+        .grid-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: var(--grid-color);
+            z-index: 1;
         }
 
         /* Task Bars */
         .bar {
             position: absolute;
-            height: 20px;
-            top: 7.5px;
-            border-radius: 3px;
-            background-color: var(--bar-cyan);
-            box-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            height: 24px;
+            top: 8px;
+            border-radius: 6px;
             cursor: pointer;
-            transition: transform 0.1s, filter 0.2s;
             z-index: 5;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: all 0.2s;
         }
         .bar:hover {
-            filter: brightness(0.9);
+            filter: brightness(1.1);
             transform: scaleY(1.1);
             z-index: 6;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
         }
 
-        .bar.orange { background-color: var(--bar-orange); }
-        .bar.yellow { background-color: var(--bar-yellow); }
-        .bar.purple { background-color: var(--bar-purple); }
-        .bar.pink { background-color: var(--bar-pink); }
+        .bar-cyan { background: linear-gradient(180deg, #38bdf8, #0ea5e9); }
+        .bar-orange { background: linear-gradient(180deg, #fb923c, #f97316); }
+        .bar-yellow { background: linear-gradient(180deg, #fde047, #eab308); }
+        .bar-purple { background: linear-gradient(180deg, #a78bfa, #8b5cf6); }
+        .bar-pink { background: linear-gradient(180deg, #f472b6, #ec4899); }
 
         /* Milestones */
         .milestone-line {
             position: absolute;
             top: 0;
             bottom: 0;
-            width: 3px;
+            width: 2px;
             z-index: 15;
             cursor: ew-resize;
-            background-color: var(--primary-green);
+            background-color: #10b981;
+            border-left: 1px solid rgba(255,255,255,0.5);
         }
-        .milestone-line:hover {
-            width: 5px;
-            background-color: #1e7e34;
-            opacity: 0.8;
-        }
-        .milestone-line.blue { background-color: var(--primary-blue); }
-
+        .milestone-line.blue { background-color: #3b82f6; }
+        
         .milestone-badge {
             position: absolute;
-            top: -50px;
-            background: #b8e994;
-            padding: 4px 8px;
-            border-radius: 4px;
+            top: -32px;
+            background: #10b981;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 6px;
             font-size: 11px;
-            font-weight: bold;
-            color: #2c3e50;
+            font-weight: 600;
             white-space: nowrap;
             transform: translateX(-50%);
             cursor: grab;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-            z-index: 20;
-            border: 1px solid #a2d582;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 25;
             user-select: none;
+            border: 1px solid rgba(0,0,0,0.1);
         }
+        .milestone-badge.blue-bg { background: #3b82f6; }
         .milestone-badge:active { cursor: grabbing; }
-        .milestone-badge.blue-bg {
-            background: #a0d8ef;
-            border-color: #7abfe0;
-        }
 
         /* Editor Panel */
         .editor-panel {
-            margin-top: 20px;
+            margin-top: 24px;
             padding: 20px;
-            background: #eef2f5;
-            border-radius: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
             display: none;
-            border-left: 4px solid var(--primary-blue);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border-top: 4px solid #3b82f6;
         }
-        .editor-panel h3 { margin-top: 0; font-size: 16px; margin-bottom: 15px; }
-        .form-group { margin-bottom: 12px; }
-        .form-group label { display: block; font-size: 12px; margin-bottom: 4px; font-weight: bold; }
-        .form-group input { width: 100%; max-width: 300px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        .form-actions { display: flex; gap: 10px; margin-top: 15px; }
-        
+        .editor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+        }
+        .form-group input:focus {
+            outline: 2px solid #3b82f6;
+            border-color: transparent;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
         .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text-muted);
+            font-size: 14px;
             text-align: center;
-            padding: 50px;
-            color: #999;
-            font-style: italic;
+            z-index: 5;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h1>IT Project Gantt Chart</h1>
         
-        <!-- PANEL KONTROL -->
-        <div class="control-panel">
-            <div class="date-controls">
-                <label>Dari:</label>
-                <select id="startMonth"></select>
-                <select id="startYear"></select>
-                <label>Sampai:</label>
-                <select id="endMonth"></select>
-                <select id="endYear"></select>
-                <button onclick="applyDateRange()" class="btn-outline" style="padding: 4px 8px;">Terapkan</button>
-            </div>
+        <!-- Header & Controls -->
+        <div class="header-section">
+            <h1>Project Timeline</h1>
             
-            <div style="flex-grow: 1;"></div> <!-- Spacer -->
-
-            <button onclick="showAddTask()" class="btn-green">+ Tambah Kegiatan</button>
-            <button onclick="showAddMilestone()">+ Tambah Milestone</button>
-            <button onclick="clearAllData()" class="btn-danger">Kosongkan Semua</button>
-        </div>
-
-        <div class="gantt-wrapper">
-            <!-- KOLOM KIRI: DAFTAR TUGAS -->
-            <div class="task-list" id="taskList">
-                <div class="task-header">Activities</div>
-            </div>
-
-            <!-- KANAN: TIMELINE -->
-            <div class="timeline-container">
-                <div class="timeline-header" id="timelineHeader"></div>
-                <div class="timeline-body" id="timelineBody"></div>
+            <div class="controls">
+                <div class="date-range-panel">
+                    <label>Range:</label>
+                    <select id="startMonth"></select>
+                    <select id="startYear"></select>
+                    <span>-</span>
+                    <select id="endMonth"></select>
+                    <select id="endYear"></select>
+                    <button onclick="applyDateRange()" class="btn-outline" style="padding: 4px 10px; font-size: 12px;">Apply</button>
+                </div>
+                
+                <button onclick="showAddTask()" class="btn-success">+ Kegiatan</button>
+                <button onclick="showAddMilestone()" class="btn-primary">+ Milestone</button>
+                <button onclick="clearAllData()" class="btn-danger">Reset</button>
             </div>
         </div>
 
-        <!-- PANEL EDITING -->
+        <!-- Gantt Chart Area -->
+        <div class="gantt-container">
+            <!-- Kolom Kiri -->
+            <div class="task-list">
+                <div class="task-header">Daftar Kegiatan</div>
+                <div id="taskListBody"></div>
+            </div>
+
+            <!-- Kolom Kanan -->
+            <div class="timeline-wrapper">
+                <div class="timeline-content">
+                    <div class="timeline-header" id="timelineHeader"></div>
+                    <div class="timeline-body" id="timelineBody"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor Panel -->
         <div class="editor-panel" id="editorPanel">
-            <h3 id="editorTitle">Edit Item</h3>
-            <div class="form-group">
-                <label>Nama Kegiatan / Milestone:</label>
-                <input type="text" id="editName" placeholder="Contoh: Design UI">
-            </div>
-            <div class="form-group">
-                <label>Tanggal Mulai / Tanggal Milestone:</label>
-                <input type="date" id="editStart">
-            </div>
-            <div class="form-group" id="endDateGroup">
-                <label>Tanggal Selesai:</label>
-                <input type="date" id="editEnd">
+            <h3 id="editorTitle" style="margin-top:0; margin-bottom:15px; font-size:16px;">Edit Item</h3>
+            <div class="editor-grid">
+                <div class="form-group">
+                    <label>Nama Kegiatan / Milestone</label>
+                    <input type="text" id="editName" placeholder="Masukkan nama...">
+                </div>
+                <div class="form-group">
+                    <label>Tanggal Mulai</label>
+                    <input type="date" id="editStart">
+                </div>
+                <div class="form-group" id="endDateGroup">
+                    <label>Tanggal Selesai</label>
+                    <input type="date" id="editEnd">
+                </div>
             </div>
             <div class="form-actions">
-                <button onclick="saveEdit()" class="btn-green">Simpan Perubahan</button>
                 <button onclick="hideEditor()" class="btn-outline">Batal</button>
-                <button onclick="deleteItem()" class="btn-danger" id="btnDelete">Hapus Item</button>
+                <button onclick="deleteItem()" class="btn-danger" id="btnDelete">Hapus</button>
+                <button onclick="saveEdit()" class="btn-primary">Simpan</button>
             </div>
         </div>
     </div>
 
     <script>
-        // --- KONFIGURASI AWAL ---
         const MONTH_NAMES = [
             "Januari", "Februari", "Maret", "April", "Mei", "Juni",
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
         ];
         
-        // State Aplikasi
-        let projectData = {
-            tasks: [],
-            milestones: []
-        };
-        
-        // Range Waktu Chart (Default: Bulan Ini)
+        let projectData = { tasks: [], milestones: [] };
         let chartRange = {
             startYear: new Date().getFullYear(),
-            startMonth: new Date().getMonth(), // 0-11
+            startMonth: new Date().getMonth(),
             endYear: new Date().getFullYear(),
-            endMonth: new Date().getMonth()
+            endMonth: new Date().getMonth() + 1 // Default 2 bulan
         };
 
-        // Skala Layout
-        const DAY_WIDTH = 6;
+        const DAY_WIDTH = 8; // Sedikit lebih lebar untuk tampilan profesional
         const WEEKS_PER_MONTH = 4;
 
-        // State Editing
         let currentEditType = null;
         let currentEditId = null;
 
@@ -372,42 +440,33 @@
 
         function init() {
             populateDropdowns();
-            syncDropdownsWithState();
+            syncDropdowns();
             renderChart();
         }
 
         function populateDropdowns() {
             const monthSelects = ['startMonth', 'endMonth'];
             const yearSelects = ['startYear', 'endYear'];
-            
             const currentYear = new Date().getFullYear();
-            const years = [];
-            for(let i = currentYear - 2; i <= currentYear + 5; i++) years.push(i);
-
+            
             monthSelects.forEach(id => {
                 const el = document.getElementById(id);
                 el.innerHTML = '';
                 MONTH_NAMES.forEach((name, index) => {
-                    let opt = document.createElement('option');
-                    opt.value = index;
-                    opt.innerText = name;
-                    el.appendChild(opt);
+                    el.innerHTML += `<option value="${index}">${name}</option>`;
                 });
             });
 
             yearSelects.forEach(id => {
                 const el = document.getElementById(id);
                 el.innerHTML = '';
-                years.forEach(y => {
-                    let opt = document.createElement('option');
-                    opt.value = y;
-                    opt.innerText = y;
-                    el.appendChild(opt);
-                });
+                for(let i = currentYear - 2; i <= currentYear + 5; i++) {
+                    el.innerHTML += `<option value="${i}">${i}</option>`;
+                }
             });
         }
 
-        function syncDropdownsWithState() {
+        function syncDropdowns() {
             document.getElementById('startMonth').value = chartRange.startMonth;
             document.getElementById('startYear').value = chartRange.startYear;
             document.getElementById('endMonth').value = chartRange.endMonth;
@@ -415,336 +474,239 @@
         }
 
         function applyDateRange() {
-            const sm = parseInt(document.getElementById('startMonth').value);
-            const sy = parseInt(document.getElementById('startYear').value);
-            const em = parseInt(document.getElementById('endMonth').value);
-            const ey = parseInt(document.getElementById('endYear').value);
+            chartRange.startMonth = parseInt(document.getElementById('startMonth').value);
+            chartRange.startYear = parseInt(document.getElementById('startYear').value);
+            chartRange.endMonth = parseInt(document.getElementById('endMonth').value);
+            chartRange.endYear = parseInt(document.getElementById('endYear').value);
 
-            // Validasi: Start harus <= End
-            const startDateObj = new Date(sy, sm, 1);
-            const endDateObj = new Date(ey, em + 1, 0); // Akhir bulan
-
-            if (startDateObj > endDateObj) {
-                alert("Bulan Mulai tidak boleh lebih besar dari Bulan Selesai!");
+            if (new Date(chartRange.startYear, chartRange.startMonth) > new Date(chartRange.endYear, chartRange.endMonth)) {
+                alert("Rentang waktu tidak valid!");
                 return;
             }
-
-            chartRange.startMonth = sm;
-            chartRange.startYear = sy;
-            chartRange.endMonth = em;
-            chartRange.endYear = ey;
-
             renderChart();
         }
 
-        // --- FUNGSI UTAMA RENDER ---
+        // --- LOGIKA RENDER ---
 
         function getDaysBetween(d1, d2) {
-            const date1 = new Date(d1);
-            const date2 = new Date(d2);
-            const diffTime = Math.abs(date2 - date1);
-            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return Math.ceil(Math.abs(new Date(d2) - new Date(d1)) / (1000 * 60 * 60 * 24));
         }
 
         function getProjectDates() {
-            // Start date adalah tanggal 1 dari bulan mulai
             const start = new Date(chartRange.startYear, chartRange.startMonth, 1);
-            // End date adalah akhir dari bulan selesai
             const end = new Date(chartRange.endYear, chartRange.endMonth + 1, 0);
             return { start, end };
         }
 
         function renderChart() {
-            const taskList = document.getElementById('taskList');
+            const taskListBody = document.getElementById('taskListBody');
             const timelineBody = document.getElementById('timelineBody');
             const timelineHeader = document.getElementById('timelineHeader');
 
-            // Reset Container
-            taskList.innerHTML = '<div class="task-header">Activities</div>';
+            taskListBody.innerHTML = '';
             timelineBody.innerHTML = '';
             timelineHeader.innerHTML = '';
 
-            const { start: projectStart, end: projectEnd } = getProjectDates();
-            const totalDays = getDaysBetween(projectStart, projectEnd) + 1;
-            const totalWidth = totalDays * DAY_WIDTH;
-
-            document.querySelector('.timeline-container').style.width = `${Math.max(800, totalWidth)}px`;
+            const { start: pStart, end: pEnd } = getProjectDates();
+            const totalDays = getDaysBetween(pStart, pEnd) + 1;
             
-            // Set tinggi minimal body meskipun kosong
-            const minRows = 10;
-            const currentRows = Math.max(minRows, projectData.tasks.length);
-            timelineBody.style.height = `${currentRows * 35}px`;
+            // Set lebar minimal agar proporsional
+            const totalWidth = Math.max(800, totalDays * DAY_WIDTH);
+            document.querySelector('.timeline-content').style.width = `${totalWidth}px`;
 
-            // Render Grid & Header
-            renderTimelineHeader(projectStart, projectEnd, projectStart, totalDays);
-            renderGrid(totalDays);
+            // Render Header (Bulan & Minggu 1-4)
+            let current = new Date(pStart);
+            while (current <= pEnd) {
+                let mStart = new Date(current);
+                let mEnd = new Date(current.getFullYear(), current.getMonth() + 1, 0);
+                if (mEnd > pEnd) mEnd = pEnd;
 
-            // Render Tasks & Milestones
-            renderTasks(projectStart, projectStart, totalDays);
-            renderMilestones(projectStart, projectStart, totalDays);
-            
-            // Tampilkan pesan kosong jika tidak ada data
-            if (projectData.tasks.length === 0 && projectData.milestones.length === 0) {
-                let emptyDiv = document.createElement('div');
-                emptyDiv.className = 'empty-state';
-                emptyDiv.innerText = "Belum ada data. Silakan tambah kegiatan atau milestone.";
-                emptyDiv.style.position = 'absolute';
-                emptyDiv.style.top = '100px';
-                emptyDiv.style.width = '100%';
-                timelineBody.appendChild(emptyDiv);
-            }
-        }
+                let offset = getDaysBetween(pStart, mStart);
+                let dur = getDaysBetween(mStart, mEnd) + 1;
 
-        function renderTimelineHeader(projectStart, projectEnd, renderStart, totalDays) {
-            const timelineHeader = document.getElementById('timelineHeader');
-            
-            let current = new Date(projectStart);
-            while (current <= projectEnd) {
-                let monthStart = new Date(current);
-                let monthEnd = new Date(current.getFullYear(), current.getMonth() + 1, 0);
-                
-                // Jika monthEnd melebihi projectEnd, potong
-                if (monthEnd > projectEnd) monthEnd = projectEnd;
+                // Header Bulan (Biru Gelap)
+                let mDiv = document.createElement('div');
+                mDiv.className = 'month-header';
+                mDiv.innerText = `${MONTH_NAMES[mStart.getMonth()]} ${mStart.getFullYear()}`;
+                mDiv.style.left = `${offset * DAY_WIDTH}px`;
+                mDiv.style.width = `${dur * DAY_WIDTH}px`;
+                timelineHeader.appendChild(mDiv);
 
-                let offsetDays = getDaysBetween(projectStart, monthStart);
-                let durationDays = getDaysBetween(monthStart, monthEnd) + 1;
-                
-                // Header Bulan
-                let monthDiv = document.createElement('div');
-                monthDiv.className = 'month-header';
-                monthDiv.innerText = `${MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
-                monthDiv.style.left = `${offsetDays * DAY_WIDTH}px`;
-                monthDiv.style.width = `${durationDays * DAY_WIDTH}px`;
-                timelineHeader.appendChild(monthDiv);
-
-                // Header Minggu
+                // Header Minggu (Angka 1, 2, 3, 4)
                 for (let w = 0; w < WEEKS_PER_MONTH; w++) {
-                    let weekStartOffset = offsetDays + (w * 7);
-                    if (weekStartOffset >= offsetDays + durationDays) break;
+                    let wOffset = offset + (w * 7);
+                    if (wOffset >= offset + dur) break;
 
-                    let weekDiv = document.createElement('div');
-                    weekDiv.className = 'week-header';
-                    weekDiv.innerText = `Minggu ${w + 1}`;
-                    weekDiv.style.left = `${weekStartOffset * DAY_WIDTH}px`;
-                    weekDiv.style.width = `${7 * DAY_WIDTH}px`;
-                    timelineHeader.appendChild(weekDiv);
+                    let wDiv = document.createElement('div');
+                    wDiv.className = 'week-header';
+                    wDiv.innerText = `${w + 1}`; // Hanya Angka
+                    wDiv.style.left = `${wOffset * DAY_WIDTH}px`;
+                    wDiv.style.width = `${7 * DAY_WIDTH}px`;
+                    timelineHeader.appendChild(wDiv);
                 }
-
                 current.setMonth(current.getMonth() + 1);
             }
-        }
 
-        function renderGrid(totalDays) {
-            const timelineBody = document.getElementById('timelineBody');
-            // Garis grid per minggu
+            // Render Grid Lines (Garis Vertikal)
             for (let i = 0; i <= totalDays; i += 7) {
-                let gridLine = document.createElement('div');
-                gridLine.style.position = 'absolute';
-                gridLine.style.left = `${i * DAY_WIDTH}px`;
-                gridLine.style.top = '0';
-                gridLine.style.bottom = '0';
-                gridLine.style.width = '1px';
-                gridLine.style.backgroundColor = '#e0e0e0';
-                gridLine.style.zIndex = '1';
-                timelineBody.appendChild(gridLine);
+                let line = document.createElement('div');
+                line.className = 'grid-line';
+                line.style.left = `${i * DAY_WIDTH}px`;
+                timelineBody.appendChild(line);
+            }
+
+            // Render Empty State
+            if (projectData.tasks.length === 0 && projectData.milestones.length === 0) {
+                timelineBody.style.height = '200px';
+                timelineBody.innerHTML += `<div class="empty-state">Belum ada data.<br>Silakan tambah kegiatan atau milestone.</div>`;
+            } else {
+                // Render Tasks
+                projectData.tasks.forEach(task => {
+                    // Kiri
+                    let rowDiv = document.createElement('div');
+                    rowDiv.className = 'task-row';
+                    rowDiv.innerText = task.name;
+                    rowDiv.onclick = () => editTask(task.id);
+                    taskListBody.appendChild(rowDiv);
+
+                    // Kanan (Bar)
+                    let tRow = document.createElement('div');
+                    tRow.className = 'timeline-row';
+                    timelineBody.appendChild(tRow);
+
+                    let tStart = new Date(task.start);
+                    let tEnd = new Date(task.end);
+                    if (tStart < pStart) tStart = pStart;
+
+                    let offset = getDaysBetween(pStart, tStart);
+                    let dur = getDaysBetween(tStart, tEnd);
+                    if (dur < 1) dur = 1;
+
+                    let bar = document.createElement('div');
+                    bar.className = `bar bar-${task.color || 'cyan'}`;
+                    bar.style.left = `${offset * DAY_WIDTH}px`;
+                    bar.style.width = `${dur * DAY_WIDTH}px`;
+                    bar.title = `${task.name}\n${task.start} - ${task.end}`;
+                    bar.onclick = (e) => { e.stopPropagation(); editTask(task.id); };
+                    tRow.appendChild(bar);
+                });
+
+                // Render Milestones
+                projectData.milestones.forEach(ms => {
+                    let msDate = new Date(ms.date);
+                    let offset = getDaysBetween(pStart, msDate);
+                    if (offset < -5 || offset > totalDays + 5) return;
+
+                    let posX = offset * DAY_WIDTH;
+
+                    // Garis Vertikal
+                    let line = document.createElement('div');
+                    line.className = `milestone-line ${ms.type === 'blue' ? 'blue' : ''}`;
+                    line.style.left = `${posX}px`;
+                    line.dataset.id = ms.id;
+                    makeDraggable(line, ms);
+                    timelineBody.appendChild(line);
+
+                    // Badge Nama
+                    let badge = document.createElement('div');
+                    badge.className = `milestone-badge ${ms.type === 'blue' ? 'blue-bg' : ''}`;
+                    badge.innerText = ms.name;
+                    badge.style.left = `${posX}px`;
+                    badge.style.top = `${-32 - (ms.id % 2 * 20)}px`; // Stagger
+                    badge.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
+                    makeDraggable(badge, ms, line);
+                    timelineHeader.appendChild(badge);
+                });
             }
         }
 
-        function renderTasks(projectStart, renderStart, totalDays) {
-            const taskList = document.getElementById('taskList');
-            const timelineBody = document.getElementById('timelineBody');
-
-            projectData.tasks.forEach((task) => {
-                // Baris Kiri
-                let rowDiv = document.createElement('div');
-                rowDiv.className = 'task-row';
-                rowDiv.innerText = task.name;
-                rowDiv.title = task.name;
-                rowDiv.onclick = () => editTask(task.id);
-                taskList.appendChild(rowDiv);
-
-                // Baris Kanan
-                let timelineRow = document.createElement('div');
-                timelineRow.className = 'timeline-row';
-                timelineBody.appendChild(timelineRow);
-
-                let tStart = new Date(task.start);
-                let tEnd = new Date(task.end);
-
-                // Clamping
-                if (tStart < projectStart) tStart = new Date(projectStart);
-                if (tEnd > new Date(projectStart.getFullYear(), projectStart.getMonth() + 10, 0)) tEnd = new Date(tEnd); // Biarkan saja
-
-                let offsetDays = getDaysBetween(projectStart, tStart);
-                let durationDays = getDaysBetween(tStart, tEnd);
-                
-                if (durationDays < 1) durationDays = 1;
-
-                let bar = document.createElement('div');
-                bar.className = `bar ${task.color !== 'cyan' ? task.color : ''}`;
-                bar.style.left = `${offsetDays * DAY_WIDTH}px`;
-                bar.style.width = `${durationDays * DAY_WIDTH}px`;
-                bar.title = `${task.name}\n${task.start} s/d ${task.end}`;
-                bar.onclick = (e) => { e.stopPropagation(); editTask(task.id); };
-                
-                timelineRow.appendChild(bar);
-            });
-        }
-
-        function renderMilestones(projectStart, renderStart, totalDays) {
-            const timelineHeader = document.getElementById('timelineHeader');
-            const timelineBody = document.getElementById('timelineBody');
-
-            projectData.milestones.forEach(ms => {
-                let msDate = new Date(ms.date);
-                let offsetDays = getDaysBetween(projectStart, msDate);
-                
-                // Hanya render jika dalam range chart (dengan toleransi sedikit)
-                if (offsetDays < -5 || offsetDays > totalDays + 5) return; 
-                
-                let posX = offsetDays * DAY_WIDTH;
-
-                // Garis
-                let line = document.createElement('div');
-                line.className = `milestone-line ${ms.type}`;
-                line.style.left = `${posX}px`;
-                line.dataset.id = ms.id;
-                makeDraggable(line, ms);
-
-                timelineBody.appendChild(line);
-
-                // Badge
-                let badge = document.createElement('div');
-                badge.className = `milestone-badge ${ms.type === 'blue' ? 'blue-bg' : ''}`;
-                badge.innerText = ms.name;
-                badge.style.left = `${posX}px`;
-                badge.style.top = `${-50 - (ms.id % 3 * 25)}px`; 
-                badge.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
-                
-                makeDraggable(badge, ms, line);
-                timelineHeader.appendChild(badge);
-            });
-        }
-
-        // --- FITUR DRAG & DROP ---
-        function makeDraggable(element, milestoneData, linkedLine = null) {
-            let isDragging = false;
-            let startX = 0;
-            let originalLeft = 0;
+        // --- DRAG & DROP MILESTONE ---
+        function makeDraggable(element, data, linkedLine = null) {
+            let isDragging = false, startX = 0, origLeft = 0;
 
             element.addEventListener('mousedown', (e) => {
                 isDragging = true;
                 startX = e.clientX;
-                originalLeft = parseFloat(element.style.left) || 0;
-                element.style.cursor = 'grabbing';
-                e.preventDefault(); 
+                origLeft = parseFloat(element.style.left) || 0;
+                e.preventDefault();
             });
 
             window.addEventListener('mousemove', (e) => {
                 if (!isDragging) return;
-                
-                let deltaX = e.clientX - startX;
-                let newLeft = originalLeft + deltaX;
+                let newLeft = origLeft + (e.clientX - startX);
                 if (newLeft < 0) newLeft = 0;
-
                 element.style.left = `${newLeft}px`;
-                if (linkedLine) {
-                    linkedLine.style.left = `${newLeft}px`;
-                }
+                if (linkedLine) linkedLine.style.left = `${newLeft}px`;
             });
 
-            window.addEventListener('mouseup', (e) => {
+            window.addEventListener('mouseup', () => {
                 if (!isDragging) return;
                 isDragging = false;
-                element.style.cursor = 'ew-resize';
-
+                
                 let finalLeft = parseFloat(element.style.left);
                 let daysOffset = Math.round(finalLeft / DAY_WIDTH);
+                const { start: pStart } = getProjectDates();
                 
-                const { start: projectStart } = getProjectDates();
+                let newDate = new Date(pStart);
+                newDate.setDate(pStart.getDate() + daysOffset);
                 
-                let newDate = new Date(projectStart);
-                newDate.setDate(projectStart.getDate() + daysOffset);
+                let ms = projectData.milestones.find(m => m.id === data.id);
+                if (ms) ms.date = newDate.toISOString().split('T')[0];
                 
-                let dateString = newDate.toISOString().split('T')[0];
-                
-                let ms = projectData.milestones.find(m => m.id === milestoneData.id);
-                if (ms) {
-                    ms.date = dateString;
-                }
-
                 renderChart(); 
             });
         }
 
-        // --- FUNGSI CRUD (CREATE, READ, UPDATE, DELETE) ---
-
+        // --- CRUD ---
         function editTask(id) {
             const task = projectData.tasks.find(t => t.id === id);
             if (!task) return;
-
             currentEditType = 'task';
             currentEditId = id;
-
             document.getElementById('editorTitle').innerText = "Edit Kegiatan";
             document.getElementById('editName').value = task.name;
             document.getElementById('editStart').value = task.start;
             document.getElementById('editEnd').value = task.end;
             document.getElementById('btnDelete').style.display = 'inline-block';
             document.getElementById('endDateGroup').style.display = 'block';
-
             document.getElementById('editorPanel').style.display = 'block';
         }
 
         function editMilestone(id) {
             const ms = projectData.milestones.find(m => m.id === id);
             if (!ms) return;
-
             currentEditType = 'milestone';
             currentEditId = id;
-
             document.getElementById('editorTitle').innerText = "Edit Milestone";
             document.getElementById('editName').value = ms.name;
             document.getElementById('editStart').value = ms.date;
-            
             document.getElementById('endDateGroup').style.display = 'none';
             document.getElementById('btnDelete').style.display = 'inline-block';
-
             document.getElementById('editorPanel').style.display = 'block';
         }
 
         function showAddTask() {
             currentEditType = 'new_task';
             currentEditId = Date.now();
-
             const { start } = getProjectDates();
-            let defaultDate = start.toISOString().split('T')[0];
-
-            document.getElementById('editorTitle').innerText = "Tambah Kegiatan Baru";
+            document.getElementById('editorTitle').innerText = "Tambah Kegiatan";
             document.getElementById('editName').value = "";
-            document.getElementById('editStart').value = defaultDate;
-            document.getElementById('editEnd').value = defaultDate;
-            
+            document.getElementById('editStart').value = start.toISOString().split('T')[0];
+            document.getElementById('editEnd').value = start.toISOString().split('T')[0];
             document.getElementById('endDateGroup').style.display = 'block';
             document.getElementById('btnDelete').style.display = 'none';
-
             document.getElementById('editorPanel').style.display = 'block';
         }
 
         function showAddMilestone() {
             currentEditType = 'new_milestone';
             currentEditId = Date.now();
-
             const { start } = getProjectDates();
-            let defaultDate = start.toISOString().split('T')[0];
-
-            document.getElementById('editorTitle').innerText = "Tambah Milestone Baru";
+            document.getElementById('editorTitle').innerText = "Tambah Milestone";
             document.getElementById('editName').value = "";
-            document.getElementById('editStart').value = defaultDate;
-            
+            document.getElementById('editStart').value = start.toISOString().split('T')[0];
             document.getElementById('endDateGroup').style.display = 'none';
             document.getElementById('btnDelete').style.display = 'none';
-
             document.getElementById('editorPanel').style.display = 'block';
         }
 
@@ -753,38 +715,18 @@
             const start = document.getElementById('editStart').value;
             const end = document.getElementById('editEnd').value;
 
-            if (!name || !start) {
-                alert("Nama dan Tanggal harus diisi!");
-                return;
-            }
+            if (!name || !start) { alert("Nama dan Tanggal wajib diisi!"); return; }
 
             if (currentEditType === 'task') {
                 const task = projectData.tasks.find(t => t.id === currentEditId);
-                task.name = name;
-                task.start = start;
-                task.end = end || start; 
-            } 
-            else if (currentEditType === 'milestone') {
+                task.name = name; task.start = start; task.end = end || start;
+            } else if (currentEditType === 'milestone') {
                 const ms = projectData.milestones.find(m => m.id === currentEditId);
-                ms.name = name;
-                ms.date = start;
-            }
-            else if (currentEditType === 'new_task') {
-                projectData.tasks.push({
-                    id: currentEditId,
-                    name: name,
-                    start: start,
-                    end: end || start,
-                    color: 'cyan'
-                });
-            }
-            else if (currentEditType === 'new_milestone') {
-                projectData.milestones.push({
-                    id: currentEditId,
-                    name: name,
-                    date: start,
-                    type: 'green'
-                });
+                ms.name = name; ms.date = start;
+            } else if (currentEditType === 'new_task') {
+                projectData.tasks.push({ id: currentEditId, name, start, end: end || start, color: 'cyan' });
+            } else if (currentEditType === 'new_milestone') {
+                projectData.milestones.push({ id: currentEditId, name, date: start, type: 'green' });
             }
 
             hideEditor();
@@ -792,33 +734,22 @@
         }
 
         function deleteItem() {
-            if (!confirm("Apakah Anda yakin ingin menghapus ini?")) return;
-
+            if (!confirm("Hapus item ini?")) return;
             if (currentEditType === 'task') {
                 projectData.tasks = projectData.tasks.filter(t => t.id !== currentEditId);
             } else if (currentEditType === 'milestone') {
                 projectData.milestones = projectData.milestones.filter(m => m.id !== currentEditId);
             }
-            
             hideEditor();
             renderChart();
         }
 
         function clearAllData() {
-            if(confirm("PERINGATAN: Ini akan menghapus SEMUA kegiatan dan milestone. Lanjutkan?")) {
-                projectData.tasks = [];
-                projectData.milestones = [];
-                
-                // Reset range ke bulan ini
+            if(confirm("PERINGATAN: Semua data kegiatan dan milestone akan dihapus. Lanjutkan?")) {
+                projectData = { tasks: [], milestones: [] };
                 const now = new Date();
-                chartRange = {
-                    startYear: now.getFullYear(),
-                    startMonth: now.getMonth(),
-                    endYear: now.getFullYear(),
-                    endMonth: now.getMonth()
-                };
-                
-                syncDropdownsWithState();
+                chartRange = { startYear: now.getFullYear(), startMonth: now.getMonth(), endYear: now.getFullYear(), endMonth: now.getMonth() };
+                syncDropdowns();
                 renderChart();
             }
         }
@@ -827,9 +758,7 @@
             document.getElementById('editorPanel').style.display = 'none';
         }
 
-        // Jalankan
         init();
-
     </script>
 </body>
 </html>

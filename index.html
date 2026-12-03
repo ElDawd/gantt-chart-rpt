@@ -129,7 +129,7 @@
             background: white;
             position: relative;
             min-width: 1000px;
-            margin-top: 20px; /* Ruang untuk label milestone di atas */
+            margin-top: 20px; 
         }
 
         /* Kolom Kiri (Tasks) */
@@ -173,7 +173,7 @@
             flex-grow: 1;
             position: relative;
             overflow-x: auto;
-            padding-top: 60px; /* Memberi ruang untuk badge milestone di atas header */
+            padding-top: 60px; 
         }
 
         .timeline-content {
@@ -272,23 +272,23 @@
             width: 3px;
             z-index: 15;
             cursor: ew-resize;
-            background-color: #28a745; /* Hijau sesuai gambar */
+            background-color: #28a745; 
             border-left: 1px solid rgba(255,255,255,0.3);
         }
-        .milestone-line.blue { background-color: #007bff; /* Biru sesuai gambar */ }
+        .milestone-line.blue { background-color: #007bff; }
         
         /* Kotak Label Milestone di Atas */
         .milestone-badge {
             position: absolute;
-            top: -55px; /* Posisi di atas header */
-            background: #cce5b0; /* Hijau muda sesuai gambar */
+            top: -55px; 
+            background: #cce5b0; 
             color: #2c3e50;
             padding: 6px 10px;
             border-radius: 4px;
             font-size: 11px;
             line-height: 1.3;
             white-space: nowrap;
-            transform: translateX(-50%); /* Tengahkan tepat di atas garis */
+            transform: translateX(-50%); 
             cursor: grab;
             box-shadow: 0 2px 5px rgba(0,0,0,0.15);
             z-index: 25;
@@ -374,6 +374,11 @@
             text-align: center;
             z-index: 5;
         }
+        
+        /* Style khusus untuk input nomor milestone */
+        #editMilestoneNum {
+            max-width: 100px;
+        }
     </style>
 </head>
 <body>
@@ -422,8 +427,14 @@
         <div class="editor-panel" id="editorPanel">
             <h3 id="editorTitle" style="margin-top:0; margin-bottom:15px; font-size:16px;">Edit Item</h3>
             <div class="editor-grid">
+                <!-- Input Khusus Milestone -->
+                <div class="form-group" id="milestoneNumGroup" style="display: none;">
+                    <label>Milestone Ke-</label>
+                    <input type="number" id="editMilestoneNum" min="1" placeholder="1">
+                </div>
+
                 <div class="form-group">
-                    <label>Nama Kegiatan / Milestone</label>
+                    <label>Nama Kegiatan / Judul Milestone</label>
                     <input type="text" id="editName" placeholder="Masukkan nama...">
                 </div>
                 <div class="form-group">
@@ -449,7 +460,7 @@
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
         ];
         
-        // Data Awal Kosong (Sesuai permintaan reset terakhir)
+        // Data Awal
         let projectData = { tasks: [], milestones: [] };
         
         let chartRange = {
@@ -464,7 +475,6 @@
 
         let currentEditType = null;
         let currentEditId = null;
-        let milestoneCounter = 1; // Untuk penomoran otomatis (MILESTONE 1, 2, dst)
 
         // --- INISIALISASI ---
 
@@ -617,10 +627,10 @@
                 });
 
                 // 5. Render Milestones (Garis & Label Pop-up)
-                projectData.milestones.forEach((ms, index) => {
+                projectData.milestones.forEach((ms) => {
                     let msDate = new Date(ms.date);
                     let offset = getDaysBetween(pStart, msDate);
-                    // Toleransi sedikit di luar batas agar tetap terlihat
+                    
                     if (offset < -5 || offset > totalDays + 5) return;
 
                     let posX = offset * DAY_WIDTH;
@@ -637,15 +647,16 @@
                     let badge = document.createElement('div');
                     badge.className = `milestone-badge ${ms.type === 'blue' ? 'blue-bg' : ''}`;
                     
-                    // Isi Label: Judul Kecil & Nama Milestone
+                    // Tampilkan nomor urut dari data (ms.number), bukan index array
                     badge.innerHTML = `
-                        <span class="badge-title">Milestone ${index + 1}</span>
+                        <span class="badge-title">Milestone ${ms.number || 1}</span>
                         <span class="badge-name">${ms.name}</span>
                     `;
                     
                     badge.style.left = `${posX}px`;
-                    // Sedikit variasi posisi top agar kotak tidak menumpuk jika tanggal berdekatan
-                    badge.style.top = `${-55 - (index % 2 * 30)}px`; 
+                    // Stagger top berdasarkan nomor milestonenya agar rapi
+                    let rowOffset = (ms.number || 1) % 2 === 0 ? 30 : 0;
+                    badge.style.top = `${-55 - rowOffset}px`; 
                     
                     badge.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
                     makeDraggable(badge, ms, line);
@@ -700,9 +711,12 @@
             currentEditType = 'task';
             currentEditId = id;
             document.getElementById('editorTitle').innerText = "Edit Kegiatan";
+            
+            document.getElementById('milestoneNumGroup').style.display = 'none';
             document.getElementById('editName').value = task.name;
             document.getElementById('editStart').value = task.start;
             document.getElementById('editEnd').value = task.end;
+            
             document.getElementById('btnDelete').style.display = 'inline-block';
             document.getElementById('endDateGroup').style.display = 'block';
             document.getElementById('editorPanel').style.display = 'block';
@@ -714,8 +728,14 @@
             currentEditType = 'milestone';
             currentEditId = id;
             document.getElementById('editorTitle').innerText = "Edit Milestone";
+            
+            // Tampilkan input nomor milestone
+            document.getElementById('milestoneNumGroup').style.display = 'block';
+            document.getElementById('editMilestoneNum').value = ms.number || 1;
+            
             document.getElementById('editName').value = ms.name;
             document.getElementById('editStart').value = ms.date;
+            
             document.getElementById('endDateGroup').style.display = 'none';
             document.getElementById('btnDelete').style.display = 'inline-block';
             document.getElementById('editorPanel').style.display = 'block';
@@ -726,9 +746,12 @@
             currentEditId = Date.now();
             const { start } = getProjectDates();
             document.getElementById('editorTitle').innerText = "Tambah Kegiatan";
+            
+            document.getElementById('milestoneNumGroup').style.display = 'none';
             document.getElementById('editName').value = "";
             document.getElementById('editStart').value = start.toISOString().split('T')[0];
             document.getElementById('editEnd').value = start.toISOString().split('T')[0];
+            
             document.getElementById('endDateGroup').style.display = 'block';
             document.getElementById('btnDelete').style.display = 'none';
             document.getElementById('editorPanel').style.display = 'block';
@@ -739,8 +762,14 @@
             currentEditId = Date.now();
             const { start } = getProjectDates();
             document.getElementById('editorTitle').innerText = "Tambah Milestone";
+            
+            // Tampilkan input nomor milestone dengan nilai default (jumlah milestone + 1)
+            document.getElementById('milestoneNumGroup').style.display = 'block';
+            document.getElementById('editMilestoneNum').value = projectData.milestones.length + 1;
+            
             document.getElementById('editName').value = "";
             document.getElementById('editStart').value = start.toISOString().split('T')[0];
+            
             document.getElementById('endDateGroup').style.display = 'none';
             document.getElementById('btnDelete').style.display = 'none';
             document.getElementById('editorPanel').style.display = 'block';
@@ -750,6 +779,7 @@
             const name = document.getElementById('editName').value;
             const start = document.getElementById('editStart').value;
             const end = document.getElementById('editEnd').value;
+            const msNumber = parseInt(document.getElementById('editMilestoneNum').value) || 1;
 
             if (!name || !start) { alert("Nama dan Tanggal wajib diisi!"); return; }
 
@@ -758,13 +788,20 @@
                 task.name = name; task.start = start; task.end = end || start;
             } else if (currentEditType === 'milestone') {
                 const ms = projectData.milestones.find(m => m.id === currentEditId);
-                ms.name = name; ms.date = start;
+                ms.name = name; 
+                ms.date = start;
+                ms.number = msNumber; // Simpan nomor baru
             } else if (currentEditType === 'new_task') {
                 projectData.tasks.push({ id: currentEditId, name, start, end: end || start, color: 'cyan' });
             } else if (currentEditType === 'new_milestone') {
-                // Tentukan warna (selang-seling hijau/biru berdasarkan jumlah)
                 let type = projectData.milestones.length % 2 === 0 ? 'green' : 'blue';
-                projectData.milestones.push({ id: currentEditId, name, date: start, type: type });
+                projectData.milestones.push({ 
+                    id: currentEditId, 
+                    name: name, 
+                    date: start, 
+                    number: msNumber, // Simpan nomor
+                    type: type 
+                });
             }
 
             hideEditor();

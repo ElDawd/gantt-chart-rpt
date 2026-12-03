@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GANTT CHART - Collaborative</title>
+    <title>GANTT CHART - Live Collab</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -183,7 +183,6 @@
             flex-direction: column;
         }
 
-        /* Area Milestone (Auto Height) */
         .milestone-track {
             position: relative;
             background: #f8fafc;
@@ -271,14 +270,13 @@
         .bar-purple { background: linear-gradient(180deg, #a78bfa, #8b5cf6); }
         .bar-pink { background: linear-gradient(180deg, #f472b6, #ec4899); }
 
-        /* --- MILESTONES --- */
         .milestone-line {
             position: absolute;
             top: 0;
             bottom: -1000px;
             width: 3px;
             z-index: 15;
-            cursor: pointer; /* Ubah cursor jadi pointer agar jelas bisa diklik */
+            cursor: pointer;
             background-color: #28a745; 
             border-left: 1px solid rgba(255,255,255,0.3);
             pointer-events: auto;
@@ -327,7 +325,6 @@
             color: #1f2937;
         }
 
-        /* Editor Panel */
         .editor-panel {
             margin-top: 24px;
             padding: 20px;
@@ -369,7 +366,6 @@
             justify-content: flex-end;
         }
 
-        /* Modal Sharing */
         .modal-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -412,37 +408,40 @@
             color: #92400e;
         }
         .status-badge.online { background: #d1fae5; color: #065f46; }
+        
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute; top:0; left:0; right:0; bottom:0;
+            background: rgba(255,255,255,0.8);
+            display: none; justify-content: center; align-items: center;
+            z-index: 50; font-weight: bold; color: #3b82f6;
+        }
     </style>
     
-    <!-- Firebase SDK -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        
+    <!-- Firebase SDK (Compat Version - Lebih Stabil untuk file lokal) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
         // ==========================================
-        // KONFIGURASI FIREBASE ANDA (GANTI DENGAN MILIK ANDA)
+        // KONFIGURASI FIREBASE DARI USER
         // ==========================================
         const firebaseConfig = {
-            apiKey: "AIzaSyDOi2p14b1SxYADgINJK9k7y8L1KN2MhWE",
+            apiKey: "AIzaSyDoI2pl4blSxYAdGINJK9k7y8L1KN2MhWE",
             authDomain: "gantt-chart-e61f0.firebaseapp.com",
             projectId: "gantt-chart-e61f0",
             storageBucket: "gantt-chart-e61f0.firebasestorage.app",
             messagingSenderId: "877553779891",
-            appId: "1:877553779891:web:acc5f32d713737c2a09cc6"
+            appId: "1:877553779891:web:acc5f32d713737c2a09cc6",
+            measurementId: "G-ZBLKPYL5KV"
         };
 
-        // Inisialisasi Firebase
         let app, db, unsubSnapshot;
-        let isFirebaseConfigured = false;
-
         try {
-            if (firebaseConfig.apiKey !== "AIzaSy...") {
-                app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                isFirebaseConfigured = true;
-            }
-        } catch (e) {
-            console.log("Firebase belum dikonfigurasi.");
+            app = firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch(e) {
+            console.error("Firebase init error", e);
         }
 
         // State Aplikasi
@@ -467,24 +466,38 @@
         let currentEditType = null;
         let currentEditId = null;
 
-        // --- EXPOSE KE WINDOW (Agar bisa dipanggil dari HTML) ---
+        // --- EXPOSE KE WINDOW ---
         window.initApp = function() {
             populateDropdowns();
             syncDropdowns();
             
-            // Cek URL untuk Room ID
             const urlParams = new URLSearchParams(window.location.search);
-            const room = urlParams.get('room');
+            let roomFromUrl = urlParams.get('room');
             
-            if (room) {
-                currentRoomId = room;
-                document.getElementById('shareStatus').innerText = "Live Edit (Room: " + room + ")";
-                document.getElementById('shareStatus').className = "status-badge online";
-                loadFromFirebase(room);
-            } else {
-                loadFromLocalStorage();
+            // Cek local storage jika tidak ada di URL
+            if (!roomFromUrl) {
+                roomFromUrl = localStorage.getItem('lastActiveRoom');
             }
-            renderChart();
+
+            if (roomFromUrl) {
+                // MODE LIVE EDIT
+                currentRoomId = roomFromUrl;
+                localStorage.setItem('lastActiveRoom', currentRoomId);
+                
+                document.getElementById('shareStatus').innerText = "Live Edit (Room: " + currentRoomId + ")";
+                document.getElementById('shareStatus').className = "status-badge online";
+                
+                const newUrl = window.location.pathname + "?room=" + currentRoomId;
+                window.history.replaceState({path: newUrl}, '', newUrl);
+
+                // Tampilkan loading
+                document.getElementById('loadingOverlay').style.display = 'flex';
+                loadFromFirebase(currentRoomId);
+            } else {
+                // MODE LOKAL
+                loadFromLocalStorage();
+                renderChart();
+            }
         };
 
         window.applyDateRange = function() {
@@ -493,19 +506,19 @@
             chartRange.endMonth = parseInt(document.getElementById('endMonth').value);
             chartRange.endYear = parseInt(document.getElementById('endYear').value);
             renderChart();
-            saveData(); // Simpan range juga
+            saveData(); 
         };
 
-        // --- LOCAL STORAGE (AUTO SAVE) ---
+        // --- PENYIMPANAN DATA ---
         window.saveData = function() {
-            if (isRemoteUpdate) return; // Jangan simpan jika ini update dari Firebase
+            if (isRemoteUpdate) return; 
 
             const dataToSave = { projectData, chartRange };
             localStorage.setItem('ganttData', JSON.stringify(dataToSave));
 
-            // Jika mode kolaborasi aktif, kirim ke Firebase
-            if (currentRoomId && isFirebaseConfigured) {
-                setDoc(doc(db, "rooms", currentRoomId), {
+            if (currentRoomId && db) {
+                // Tampilkan indikator sync kecil (opsional)
+                db.collection("rooms").doc(currentRoomId).set({
                     projectData: projectData,
                     chartRange: chartRange,
                     lastUpdated: new Date().toISOString()
@@ -524,46 +537,56 @@
 
         // --- FIREBASE REALTIME ---
         window.loadFromFirebase = async function(roomId) {
-            if (!isFirebaseConfigured) {
-                alert("Firebase belum dikonfigurasi di dalam kode. Fitur Live Edit tidak akan berjalan.\n\nSilakan isi 'firebaseConfig' di dalam kode HTML.");
-                return;
-            }
-
-            const docRef = doc(db, "rooms", roomId);
-            const docSnap = await getDoc(docRef);
-
-            if (!docSnap.exists()) {
-                // Jika room baru, upload data lokal saat ini sebagai data awal
-                await setDoc(docRef, { projectData, chartRange });
-            }
-
-            // Dengarkan perubahan secara realtime
-            if (unsubSnapshot) unsubSnapshot();
-            unsubSnapshot = onSnapshot(docRef, (doc) => {
-                if (doc.exists()) {
-                    const data = doc.data();
-                    isRemoteUpdate = true;
-                    projectData = data.projectData;
-                    if(data.chartRange) chartRange = data.chartRange;
-                    
-                    syncDropdowns();
-                    renderChart();
-                    isRemoteUpdate = false;
+            const docRef = db.collection("rooms").doc(roomId);
+            
+            try {
+                const docSnap = await docRef.get();
+                
+                if (!docSnap.exists) {
+                    // Jika room baru, upload data lokal saat ini
+                    loadFromLocalStorage(); 
+                    await docRef.set({ projectData, chartRange });
                 }
-            });
+
+                if (unsubSnapshot) unsubSnapshot();
+                
+                // Dengarkan perubahan real-time
+                unsubSnapshot = docRef.onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        isRemoteUpdate = true;
+                        projectData = data.projectData;
+                        if(data.chartRange) chartRange = data.chartRange;
+                        
+                        syncDropdowns();
+                        renderChart();
+                        isRemoteUpdate = false;
+                        document.getElementById('loadingOverlay').style.display = 'none';
+                    }
+                });
+            } catch (e) {
+                console.error("Error Firebase:", e);
+                alert("Gagal terhubung ke database Firebase. Pastikan aturan Firestore di-set ke 'Test Mode'.");
+                document.getElementById('loadingOverlay').style.display = 'none';
+            }
         };
 
         window.openShareModal = function() {
             document.getElementById('shareModal').style.display = 'flex';
             
             if (!currentRoomId) {
-                currentRoomId = Math.random().toString(36).substring(2, 8); // Generate 6 char ID
+                // Buat Room ID Baru
+                currentRoomId = Math.random().toString(36).substring(2, 8).toUpperCase(); 
+                localStorage.setItem('lastActiveRoom', currentRoomId);
+                
                 document.getElementById('shareStatus').innerText = "Live Edit (Room: " + currentRoomId + ")";
                 document.getElementById('shareStatus').className = "status-badge online";
                 
-                // Simpan data saat ini ke room baru
-                if (isFirebaseConfigured) {
-                    setDoc(doc(db, "rooms", currentRoomId), { projectData, chartRange });
+                const newUrl = window.location.pathname + "?room=" + currentRoomId;
+                window.history.replaceState({path: newUrl}, '', newUrl);
+
+                if (db) {
+                    db.collection("rooms").doc(currentRoomId).set({ projectData, chartRange });
                     loadFromFirebase(currentRoomId);
                 }
             }
@@ -611,7 +634,7 @@
             const totalWidth = Math.max(800, totalDays * DAY_WIDTH);
             document.querySelector('.timeline-content').style.width = `${totalWidth}px`;
 
-            // 1. Render Header (Bulan & Minggu)
+            // 1. Render Header
             let current = new Date(pStart);
             while (current <= pEnd) {
                 let mStart = new Date(current);
@@ -642,7 +665,7 @@
                 current.setMonth(current.getMonth() + 1);
             }
 
-            // 2. Render Grid Lines
+            // 2. Grid
             for (let i = 0; i <= totalDays; i += 7) {
                 let line = document.createElement('div');
                 line.className = 'grid-line';
@@ -684,13 +707,9 @@
                 });
             }
 
-            // 4. Render Milestones & Hitung Tinggi Track (STACKING LOGIC)
+            // 4. Milestones (Stacking Logic)
             let maxRow = 0;
-            
-            // Sortir milestone berdasarkan tanggal agar penumpukan rapi
             let sortedMilestones = [...projectData.milestones].sort((a, b) => new Date(a.date) - new Date(b.date));
-            
-            // Lacak posisi yang sudah terisi (X, Y)
             let occupiedPositions = {};
 
             sortedMilestones.forEach((ms) => {
@@ -701,20 +720,14 @@
                 let posX = offset * DAY_WIDTH;
                 let row = 0;
 
-                // Cek tabrakan. Jika posisi X dan Row sudah ada, naikkan Row (tumpuk ke atas)
-                // Toleransi tabrakan: jika selisih X kurang dari 120px (lebar badge), anggap tabrakan
                 let isOverlapping = true;
                 while (isOverlapping) {
                     isOverlapping = false;
-                    // Cek semua posisi yang sudah terisi di row ini
                     for (let key in occupiedPositions) {
                         let [occX, occRow] = key.split('-').map(Number);
-                        if (occRow === row) {
-                            // Jika selisih posisi X kurang dari lebar badge (misal 140px)
-                            if (Math.abs(posX - occX) < 140) {
-                                isOverlapping = true;
-                                break;
-                            }
+                        if (occRow === row && Math.abs(posX - occX) < 140) {
+                            isOverlapping = true;
+                            break;
                         }
                     }
                     if (isOverlapping) row++;
@@ -723,7 +736,6 @@
                 occupiedPositions[`${posX}-${row}`] = true;
                 if (row > maxRow) maxRow = row;
 
-                // Render Garis (Di timelineBody)
                 let line = document.createElement('div');
                 line.className = `milestone-line ${ms.type === 'blue' ? 'blue' : ''}`;
                 line.style.left = `${posX}px`;
@@ -731,7 +743,6 @@
                 line.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
                 timelineBody.appendChild(line);
 
-                // Render Badge (Di milestoneTrack)
                 let badge = document.createElement('div');
                 badge.className = `milestone-badge ${ms.type === 'blue' ? 'blue-bg' : ''}`;
                 badge.innerHTML = `
@@ -739,18 +750,17 @@
                     <span class="badge-name">${ms.name}</span>
                 `;
                 badge.style.left = `${posX}px`;
-                badge.style.bottom = `${(row * 45) + 10}px`; // Jarak antar tumpukan
+                badge.style.bottom = `${(row * 45) + 10}px`;
                 badge.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
                 milestoneTrack.appendChild(badge);
             });
 
-            // Atur tinggi track secara dinamis berdasarkan tumpukan terbanyak
             const trackHeight = Math.max(50, (maxRow + 1) * 45 + 20);
             milestoneTrack.style.height = `${trackHeight}px`;
-            taskListBody.style.paddingTop = `${trackHeight}px`; // Sejajarkan kolom kiri
+            taskListBody.style.paddingTop = `${trackHeight}px`;
         }
 
-        // --- CRUD (CREATE, READ, UPDATE, DELETE) ---
+        // --- CRUD ---
         window.editTask = function(id) {
             const task = projectData.tasks.find(t => t.id === id);
             if (!task) return;
@@ -909,7 +919,6 @@
             document.getElementById('endYear').value = chartRange.endYear;
         }
 
-        // Jalankan Inisialisasi setelah DOM siap
         document.addEventListener('DOMContentLoaded', window.initApp);
 
     </script>
@@ -917,7 +926,6 @@
 <body>
 
     <div class="container">
-        <!-- Header & Controls -->
         <div class="header-section">
             <div style="display:flex; align-items:center; gap:15px;">
                 <h1>Project Timeline</h1>
@@ -942,8 +950,10 @@
             </div>
         </div>
 
-        <!-- Gantt Chart Area -->
         <div class="gantt-container">
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="loading-overlay">Memuat data dari Cloud...</div>
+
             <!-- Kolom Kiri -->
             <div class="task-list">
                 <div class="task-header">Daftar Kegiatan</div>
@@ -1000,9 +1010,6 @@
                 <input type="text" id="shareLinkInput" readonly>
                 <button onclick="copyShareLink()" class="btn-primary">Copy</button>
             </div>
-            <p style="font-size: 11px; margin-top: 10px; color: #ef4444;">
-                *Catatan: Fitur ini memerlukan konfigurasi Firebase di dalam kode. Jika belum, link ini hanya akan menyimpan data secara lokal.
-            </p>
             
             <div style="text-align: right; margin-top: 20px;">
                 <button onclick="closeShareModal()" class="btn-outline">Tutup</button>

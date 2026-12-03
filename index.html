@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Project Gantt Chart - Interactive</title>
+    <title>IT Project Gantt Chart - Custom Range</title>
     <style>
         :root {
             --bg-color: #f4f7f6;
@@ -46,11 +46,38 @@
             margin-bottom: 20px;
         }
 
-        .controls {
+        /* Panel Kontrol Atas */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
             margin-bottom: 20px;
+            background: #eef2f5;
+            padding: 15px;
+            border-radius: 6px;
+            align-items: center;
+        }
+
+        .date-controls {
             display: flex;
             gap: 10px;
-            flex-wrap: wrap;
+            align-items: center;
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .date-controls label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .date-controls select {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
         }
 
         button {
@@ -61,16 +88,19 @@
             border-radius: 4px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: 500;
         }
         button:hover { opacity: 0.9; }
         button.btn-green { background: var(--primary-green); }
-        button.delete-btn { background: #e74c3c; }
+        button.btn-danger { background: #e74c3c; }
+        button.btn-outline { background: white; color: #333; border: 1px solid #ccc; }
 
         /* Layout Gantt */
         .gantt-wrapper {
             display: flex;
             position: relative;
             min-width: 1000px;
+            border: 1px solid #ccc;
         }
 
         .task-list {
@@ -114,7 +144,7 @@
         .timeline-container {
             flex-grow: 1;
             position: relative;
-            overflow: visible; /* Agar milestone bisa keluar sedikit */
+            overflow: visible;
         }
 
         .timeline-header {
@@ -126,7 +156,6 @@
 
         .timeline-body {
             position: relative;
-            /* Grid background akan dibuat via JS agar dinamis */
         }
 
         .timeline-row {
@@ -193,7 +222,7 @@
             bottom: 0;
             width: 3px;
             z-index: 15;
-            cursor: ew-resize; /* Cursor untuk drag */
+            cursor: ew-resize;
             background-color: var(--primary-green);
         }
         .milestone-line:hover {
@@ -205,7 +234,7 @@
 
         .milestone-badge {
             position: absolute;
-            top: -50px; /* Di atas header */
+            top: -50px;
             background: #b8e994;
             padding: 4px 8px;
             border-radius: 4px;
@@ -241,6 +270,13 @@
         .form-group label { display: block; font-size: 12px; margin-bottom: 4px; font-weight: bold; }
         .form-group input { width: 100%; max-width: 300px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
         .form-actions { display: flex; gap: 10px; margin-top: 15px; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #999;
+            font-style: italic;
+        }
     </style>
 </head>
 <body>
@@ -248,10 +284,23 @@
     <div class="container">
         <h1>IT Project Gantt Chart</h1>
         
-        <div class="controls">
+        <!-- PANEL KONTROL -->
+        <div class="control-panel">
+            <div class="date-controls">
+                <label>Dari:</label>
+                <select id="startMonth"></select>
+                <select id="startYear"></select>
+                <label>Sampai:</label>
+                <select id="endMonth"></select>
+                <select id="endYear"></select>
+                <button onclick="applyDateRange()" class="btn-outline" style="padding: 4px 8px;">Terapkan</button>
+            </div>
+            
+            <div style="flex-grow: 1;"></div> <!-- Spacer -->
+
             <button onclick="showAddTask()" class="btn-green">+ Tambah Kegiatan</button>
             <button onclick="showAddMilestone()">+ Tambah Milestone</button>
-            <button onclick="resetData()" style="background:#666">Reset Data</button>
+            <button onclick="clearAllData()" class="btn-danger">Kosongkan Semua</button>
         </div>
 
         <div class="gantt-wrapper">
@@ -272,82 +321,137 @@
             <h3 id="editorTitle">Edit Item</h3>
             <div class="form-group">
                 <label>Nama Kegiatan / Milestone:</label>
-                <input type="text" id="editName">
+                <input type="text" id="editName" placeholder="Contoh: Design UI">
             </div>
             <div class="form-group">
-                <label>Tanggal Mulai (YYYY-MM-DD):</label>
+                <label>Tanggal Mulai / Tanggal Milestone:</label>
                 <input type="date" id="editStart">
             </div>
             <div class="form-group" id="endDateGroup">
-                <label>Tanggal Selesai (YYYY-MM-DD):</label>
+                <label>Tanggal Selesai:</label>
                 <input type="date" id="editEnd">
             </div>
             <div class="form-actions">
                 <button onclick="saveEdit()" class="btn-green">Simpan Perubahan</button>
-                <button onclick="hideEditor()" style="background:#999">Batal</button>
-                <button onclick="deleteItem()" class="delete-btn" id="btnDelete">Hapus Item</button>
+                <button onclick="hideEditor()" class="btn-outline">Batal</button>
+                <button onclick="deleteItem()" class="btn-danger" id="btnDelete">Hapus Item</button>
             </div>
         </div>
     </div>
 
     <script>
-        // --- DATA DEFAULT ---
-        // Format tanggal: YYYY-MM-DD
-        const defaultData = {
-            startDate: "2024-01-15",
-            endDate: "2024-02-25",
-            tasks: [
-                { id: 1, name: "Planning", start: "2024-01-15", end: "2024-01-25", color: "cyan" },
-                { id: 2, name: "Wireframes", start: "2024-01-22", end: "2024-01-28", color: "cyan" },
-                { id: 3, name: "Image Sourcing", start: "2024-01-24", end: "2024-02-02", color: "cyan" },
-                { id: 4, name: "Graphics", start: "2024-01-29", end: "2024-02-03", color: "cyan" },
-                { id: 5, name: "Design", start: "2024-01-30", end: "2024-02-08", color: "orange" },
-                { id: 6, name: "Search Incorporation", start: "2024-02-07", end: "2024-02-15", color: "cyan" },
-                { id: 7, name: "Standards", start: "2024-01-30", end: "2024-02-09", color: "orange" },
-                { id: 8, name: "Legal", start: "2024-02-09", end: "2024-02-13", color: "cyan" },
-                { id: 9, name: "Testing", start: "2024-02-12", end: "2024-02-17", color: "cyan" },
-                { id: 10, name: "Optimization", start: "2024-02-15", end: "2024-02-20", color: "cyan" },
-                { id: 11, name: "Platform Adaptation", start: "2024-02-17", end: "2024-02-23", color: "cyan" },
-                { id: 12, name: "App Development", start: "2024-02-19", end: "2024-02-26", color: "cyan" },
-                { id: 13, name: "Marketing", start: "2024-01-30", end: "2024-02-10", color: "cyan" },
-                { id: 14, name: "Rollout", start: "2024-02-10", end: "2024-02-14", color: "cyan" },
-                { id: 15, name: "Documentation", start: "2024-02-12", end: "2024-02-18", color: "yellow" },
-                { id: 16, name: "Quality Assurance", start: "2024-02-16", end: "2024-02-21", color: "yellow" },
-                { id: 17, name: "Validation", start: "2024-02-19", end: "2024-02-24", color: "cyan" },
-                { id: 18, name: "Client Approval", start: "2024-02-21", end: "2024-02-27", color: "purple" },
-                { id: 19, name: "User Acceptance Testing", start: "2024-02-22", end: "2024-02-26", color: "pink" },
-                { id: 20, name: "Deployment", start: "2024-02-24", end: "2024-02-29", color: "cyan" }
-            ],
-            milestones: [
-                { id: 101, name: "Requirements Gathered", date: "2024-01-15", type: "green" },
-                { id: 102, name: "Design Approval", date: "2024-02-05", type: "blue" },
-                { id: 103, name: "Optimization Done", date: "2024-02-11", type: "green" },
-                { id: 104, name: "User Testing", date: "2024-02-16", type: "blue" },
-                { id: 105, name: "Deployment", date: "2024-02-20", type: "green" }
-            ]
+        // --- KONFIGURASI AWAL ---
+        const MONTH_NAMES = [
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+        
+        // State Aplikasi
+        let projectData = {
+            tasks: [],
+            milestones: []
+        };
+        
+        // Range Waktu Chart (Default: Bulan Ini)
+        let chartRange = {
+            startYear: new Date().getFullYear(),
+            startMonth: new Date().getMonth(), // 0-11
+            endYear: new Date().getFullYear(),
+            endMonth: new Date().getMonth()
         };
 
-        let projectData = JSON.parse(JSON.stringify(defaultData)); // Deep copy
-
-        // State
-        let currentEditType = null; // 'task', 'milestone', 'new_task', 'new_milestone'
-        let currentEditId = null;
-        
         // Skala Layout
-        const DAY_WIDTH = 6; // Lebar 1 hari dalam pixel
-        const WEEKS_PER_MONTH = 4; // 1 bulan = 4 minggu (28 hari)
+        const DAY_WIDTH = 6;
+        const WEEKS_PER_MONTH = 4;
 
-        // --- FUNGSI UTAMA ---
+        // State Editing
+        let currentEditType = null;
+        let currentEditId = null;
+
+        // --- INISIALISASI ---
 
         function init() {
+            populateDropdowns();
+            syncDropdownsWithState();
             renderChart();
         }
+
+        function populateDropdowns() {
+            const monthSelects = ['startMonth', 'endMonth'];
+            const yearSelects = ['startYear', 'endYear'];
+            
+            const currentYear = new Date().getFullYear();
+            const years = [];
+            for(let i = currentYear - 2; i <= currentYear + 5; i++) years.push(i);
+
+            monthSelects.forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = '';
+                MONTH_NAMES.forEach((name, index) => {
+                    let opt = document.createElement('option');
+                    opt.value = index;
+                    opt.innerText = name;
+                    el.appendChild(opt);
+                });
+            });
+
+            yearSelects.forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = '';
+                years.forEach(y => {
+                    let opt = document.createElement('option');
+                    opt.value = y;
+                    opt.innerText = y;
+                    el.appendChild(opt);
+                });
+            });
+        }
+
+        function syncDropdownsWithState() {
+            document.getElementById('startMonth').value = chartRange.startMonth;
+            document.getElementById('startYear').value = chartRange.startYear;
+            document.getElementById('endMonth').value = chartRange.endMonth;
+            document.getElementById('endYear').value = chartRange.endYear;
+        }
+
+        function applyDateRange() {
+            const sm = parseInt(document.getElementById('startMonth').value);
+            const sy = parseInt(document.getElementById('startYear').value);
+            const em = parseInt(document.getElementById('endMonth').value);
+            const ey = parseInt(document.getElementById('endYear').value);
+
+            // Validasi: Start harus <= End
+            const startDateObj = new Date(sy, sm, 1);
+            const endDateObj = new Date(ey, em + 1, 0); // Akhir bulan
+
+            if (startDateObj > endDateObj) {
+                alert("Bulan Mulai tidak boleh lebih besar dari Bulan Selesai!");
+                return;
+            }
+
+            chartRange.startMonth = sm;
+            chartRange.startYear = sy;
+            chartRange.endMonth = em;
+            chartRange.endYear = ey;
+
+            renderChart();
+        }
+
+        // --- FUNGSI UTAMA RENDER ---
 
         function getDaysBetween(d1, d2) {
             const date1 = new Date(d1);
             const date2 = new Date(d2);
             const diffTime = Math.abs(date2 - date1);
             return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function getProjectDates() {
+            // Start date adalah tanggal 1 dari bulan mulai
+            const start = new Date(chartRange.startYear, chartRange.startMonth, 1);
+            // End date adalah akhir dari bulan selesai
+            const end = new Date(chartRange.endYear, chartRange.endMonth + 1, 0);
+            return { start, end };
         }
 
         function renderChart() {
@@ -360,62 +464,78 @@
             timelineBody.innerHTML = '';
             timelineHeader.innerHTML = '';
 
-            // Hitung total hari dari startDate ke endDate project
-            // Kita pastikan startDate adalah awal bulan dan endDate adalah akhir bulan untuk tampilan yang rapi
-            const projectStart = new Date(projectData.startDate);
-            projectStart.setDate(1); // Mulai dari tanggal 1
-            
-            const projectEnd = new Date(projectData.endDate);
-            // Set ke akhir bulan berikutnya agar aman
-            projectEnd.setMonth(projectEnd.getMonth() + 1);
-            projectEnd.setDate(0);
-
-            const totalDays = getDaysBetween(projectStart, projectEnd);
+            const { start: projectStart, end: projectEnd } = getProjectDates();
+            const totalDays = getDaysBetween(projectStart, projectEnd) + 1;
             const totalWidth = totalDays * DAY_WIDTH;
 
             document.querySelector('.timeline-container').style.width = `${Math.max(800, totalWidth)}px`;
-            timelineBody.style.height = `${projectData.tasks.length * 35}px`;
-
-            // --- 1. RENDER HEADER (BULAN & MINGGU) ---
             
-            // Looping per bulan
-            let currentMonth = new Date(projectStart);
-            while (currentMonth < projectEnd) {
-                let monthStart = new Date(currentMonth);
-                let monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0); // Akhir bulan
+            // Set tinggi minimal body meskipun kosong
+            const minRows = 10;
+            const currentRows = Math.max(minRows, projectData.tasks.length);
+            timelineBody.style.height = `${currentRows * 35}px`;
+
+            // Render Grid & Header
+            renderTimelineHeader(projectStart, projectEnd, projectStart, totalDays);
+            renderGrid(totalDays);
+
+            // Render Tasks & Milestones
+            renderTasks(projectStart, projectStart, totalDays);
+            renderMilestones(projectStart, projectStart, totalDays);
+            
+            // Tampilkan pesan kosong jika tidak ada data
+            if (projectData.tasks.length === 0 && projectData.milestones.length === 0) {
+                let emptyDiv = document.createElement('div');
+                emptyDiv.className = 'empty-state';
+                emptyDiv.innerText = "Belum ada data. Silakan tambah kegiatan atau milestone.";
+                emptyDiv.style.position = 'absolute';
+                emptyDiv.style.top = '100px';
+                emptyDiv.style.width = '100%';
+                timelineBody.appendChild(emptyDiv);
+            }
+        }
+
+        function renderTimelineHeader(projectStart, projectEnd, renderStart, totalDays) {
+            const timelineHeader = document.getElementById('timelineHeader');
+            
+            let current = new Date(projectStart);
+            while (current <= projectEnd) {
+                let monthStart = new Date(current);
+                let monthEnd = new Date(current.getFullYear(), current.getMonth() + 1, 0);
                 
-                let monthStartOffset = getDaysBetween(projectStart, monthStart);
-                let monthDuration = getDaysBetween(monthStart, monthEnd) + 1;
+                // Jika monthEnd melebihi projectEnd, potong
+                if (monthEnd > projectEnd) monthEnd = projectEnd;
+
+                let offsetDays = getDaysBetween(projectStart, monthStart);
+                let durationDays = getDaysBetween(monthStart, monthEnd) + 1;
                 
                 // Header Bulan
                 let monthDiv = document.createElement('div');
                 monthDiv.className = 'month-header';
-                monthDiv.innerText = monthStart.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-                monthDiv.style.left = `${monthStartOffset * DAY_WIDTH}px`;
-                monthDiv.style.width = `${monthDuration * DAY_WIDTH}px`;
+                monthDiv.innerText = `${MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
+                monthDiv.style.left = `${offsetDays * DAY_WIDTH}px`;
+                monthDiv.style.width = `${durationDays * DAY_WIDTH}px`;
                 timelineHeader.appendChild(monthDiv);
 
-                // Header Minggu (4 minggu per bulan, asumsi 7 hari/minggu)
+                // Header Minggu
                 for (let w = 0; w < WEEKS_PER_MONTH; w++) {
+                    let weekStartOffset = offsetDays + (w * 7);
+                    if (weekStartOffset >= offsetDays + durationDays) break;
+
                     let weekDiv = document.createElement('div');
                     weekDiv.className = 'week-header';
                     weekDiv.innerText = `Minggu ${w + 1}`;
-                    
-                    let weekStartOffset = monthStartOffset + (w * 7);
                     weekDiv.style.left = `${weekStartOffset * DAY_WIDTH}px`;
-                    // Lebar minggu adalah 7 hari, kecuali minggu ke-4 mungkin lebih panjang
                     weekDiv.style.width = `${7 * DAY_WIDTH}px`;
-                    
-                    // Hanya render jika masih dalam range bulan ini
-                    if (weekStartOffset < monthStartOffset + monthDuration) {
-                        timelineHeader.appendChild(weekDiv);
-                    }
+                    timelineHeader.appendChild(weekDiv);
                 }
 
-                currentMonth.setMonth(currentMonth.getMonth() + 1);
+                current.setMonth(current.getMonth() + 1);
             }
+        }
 
-            // --- 2. RENDER GRID VERTIKAL ---
+        function renderGrid(totalDays) {
+            const timelineBody = document.getElementById('timelineBody');
             // Garis grid per minggu
             for (let i = 0; i <= totalDays; i += 7) {
                 let gridLine = document.createElement('div');
@@ -428,10 +548,14 @@
                 gridLine.style.zIndex = '1';
                 timelineBody.appendChild(gridLine);
             }
+        }
 
-            // --- 3. RENDER TASKS ---
-            projectData.tasks.forEach((task, index) => {
-                // Baris Kiri (Nama)
+        function renderTasks(projectStart, renderStart, totalDays) {
+            const taskList = document.getElementById('taskList');
+            const timelineBody = document.getElementById('timelineBody');
+
+            projectData.tasks.forEach((task) => {
+                // Baris Kiri
                 let rowDiv = document.createElement('div');
                 rowDiv.className = 'task-row';
                 rowDiv.innerText = task.name;
@@ -439,23 +563,22 @@
                 rowDiv.onclick = () => editTask(task.id);
                 taskList.appendChild(rowDiv);
 
-                // Baris Kanan (Bar)
+                // Baris Kanan
                 let timelineRow = document.createElement('div');
                 timelineRow.className = 'timeline-row';
                 timelineBody.appendChild(timelineRow);
 
-                // Hitung posisi Bar relative terhadap projectStart
                 let tStart = new Date(task.start);
                 let tEnd = new Date(task.end);
-                
-                // Jika tanggal task di luar range project, kita potong (clamp)
-                if (tStart < projectStart) tStart = projectStart;
-                if (tEnd > projectEnd) tEnd = projectEnd;
+
+                // Clamping
+                if (tStart < projectStart) tStart = new Date(projectStart);
+                if (tEnd > new Date(projectStart.getFullYear(), projectStart.getMonth() + 10, 0)) tEnd = new Date(tEnd); // Biarkan saja
 
                 let offsetDays = getDaysBetween(projectStart, tStart);
                 let durationDays = getDaysBetween(tStart, tEnd);
                 
-                if (durationDays < 1) durationDays = 1; // Minimal 1 hari
+                if (durationDays < 1) durationDays = 1;
 
                 let bar = document.createElement('div');
                 bar.className = `bar ${task.color !== 'cyan' ? task.color : ''}`;
@@ -466,46 +589,44 @@
                 
                 timelineRow.appendChild(bar);
             });
+        }
 
-            // --- 4. RENDER MILESTONES ---
+        function renderMilestones(projectStart, renderStart, totalDays) {
+            const timelineHeader = document.getElementById('timelineHeader');
+            const timelineBody = document.getElementById('timelineBody');
+
             projectData.milestones.forEach(ms => {
                 let msDate = new Date(ms.date);
                 let offsetDays = getDaysBetween(projectStart, msDate);
                 
-                // Pastikan milestone dalam range
-                if (offsetDays < 0 || offsetDays > totalDays) return; 
+                // Hanya render jika dalam range chart (dengan toleransi sedikit)
+                if (offsetDays < -5 || offsetDays > totalDays + 5) return; 
                 
                 let posX = offsetDays * DAY_WIDTH;
 
-                // Garis Vertikal
+                // Garis
                 let line = document.createElement('div');
                 line.className = `milestone-line ${ms.type}`;
                 line.style.left = `${posX}px`;
                 line.dataset.id = ms.id;
-                line.dataset.type = 'milestone';
-                
-                // Fitur Drag & Drop untuk Milestone
                 makeDraggable(line, ms);
 
                 timelineBody.appendChild(line);
 
-                // Badge Nama di Atas
+                // Badge
                 let badge = document.createElement('div');
                 badge.className = `milestone-badge ${ms.type === 'blue' ? 'blue-bg' : ''}`;
                 badge.innerText = ms.name;
                 badge.style.left = `${posX}px`;
-                // Stagger top agar tidak tumpang tindih
                 badge.style.top = `${-50 - (ms.id % 3 * 25)}px`; 
                 badge.onclick = (e) => { e.stopPropagation(); editMilestone(ms.id); };
                 
-                // Badge juga bisa di-drag untuk menggeser milestone
                 makeDraggable(badge, ms, line);
-
                 timelineHeader.appendChild(badge);
             });
         }
 
-        // --- FITUR DRAG & DROP MILESTONE ---
+        // --- FITUR DRAG & DROP ---
         function makeDraggable(element, milestoneData, linkedLine = null) {
             let isDragging = false;
             let startX = 0;
@@ -516,7 +637,7 @@
                 startX = e.clientX;
                 originalLeft = parseFloat(element.style.left) || 0;
                 element.style.cursor = 'grabbing';
-                e.preventDefault(); // Mencegah seleksi teks
+                e.preventDefault(); 
             });
 
             window.addEventListener('mousemove', (e) => {
@@ -524,20 +645,11 @@
                 
                 let deltaX = e.clientX - startX;
                 let newLeft = originalLeft + deltaX;
-                
-                // Batasi agar tidak keluar batas kiri/kanan chart (optional)
                 if (newLeft < 0) newLeft = 0;
 
-                // Update posisi visual
                 element.style.left = `${newLeft}px`;
-                
                 if (linkedLine) {
                     linkedLine.style.left = `${newLeft}px`;
-                } else {
-                    // Jika yang di-drag adalah garis, cari badge-nya
-                    let badge = document.querySelector(`.milestone-badge[style*="left: ${originalLeft}px"]`); // Ini agak tricky, lebih baik simpan relasi
-                    // Kita update semua elemen dengan ID milestone yang sama
-                    // (Di implementasi ini, kita asumsikan drag pada garis mengupdate badge via render ulang nanti)
                 }
             });
 
@@ -546,32 +658,26 @@
                 isDragging = false;
                 element.style.cursor = 'ew-resize';
 
-                // Hitung tanggal baru berdasarkan posisi pixel
                 let finalLeft = parseFloat(element.style.left);
                 let daysOffset = Math.round(finalLeft / DAY_WIDTH);
                 
-                // Konversi kembali ke tanggal
-                const projectStart = new Date(projectData.startDate);
-                projectStart.setDate(1); // Samakan dengan logika render
+                const { start: projectStart } = getProjectDates();
                 
                 let newDate = new Date(projectStart);
                 newDate.setDate(projectStart.getDate() + daysOffset);
                 
-                // Format YYYY-MM-DD
                 let dateString = newDate.toISOString().split('T')[0];
                 
-                // Update Data
                 let ms = projectData.milestones.find(m => m.id === milestoneData.id);
                 if (ms) {
                     ms.date = dateString;
                 }
 
-                // Render ulang untuk merapikan posisi (dan update badge/line lainnya)
                 renderChart(); 
             });
         }
 
-        // --- FUNGSI EDITING ---
+        // --- FUNGSI CRUD (CREATE, READ, UPDATE, DELETE) ---
 
         function editTask(id) {
             const task = projectData.tasks.find(t => t.id === id);
@@ -611,10 +717,13 @@
             currentEditType = 'new_task';
             currentEditId = Date.now();
 
+            const { start } = getProjectDates();
+            let defaultDate = start.toISOString().split('T')[0];
+
             document.getElementById('editorTitle').innerText = "Tambah Kegiatan Baru";
-            document.getElementById('editName').value = "Kegiatan Baru";
-            document.getElementById('editStart').value = projectData.startDate;
-            document.getElementById('editEnd').value = projectData.startDate;
+            document.getElementById('editName').value = "";
+            document.getElementById('editStart').value = defaultDate;
+            document.getElementById('editEnd').value = defaultDate;
             
             document.getElementById('endDateGroup').style.display = 'block';
             document.getElementById('btnDelete').style.display = 'none';
@@ -626,9 +735,12 @@
             currentEditType = 'new_milestone';
             currentEditId = Date.now();
 
+            const { start } = getProjectDates();
+            let defaultDate = start.toISOString().split('T')[0];
+
             document.getElementById('editorTitle').innerText = "Tambah Milestone Baru";
-            document.getElementById('editName').value = "Milestone Baru";
-            document.getElementById('editStart').value = projectData.startDate;
+            document.getElementById('editName').value = "";
+            document.getElementById('editStart').value = defaultDate;
             
             document.getElementById('endDateGroup').style.display = 'none';
             document.getElementById('btnDelete').style.display = 'none';
@@ -642,7 +754,7 @@
             const end = document.getElementById('editEnd').value;
 
             if (!name || !start) {
-                alert("Nama dan Tanggal Mulai harus diisi!");
+                alert("Nama dan Tanggal harus diisi!");
                 return;
             }
 
@@ -692,18 +804,30 @@
             renderChart();
         }
 
-        function hideEditor() {
-            document.getElementById('editorPanel').style.display = 'none';
-        }
-
-        function resetData() {
-            if(confirm("Reset ke data awal?")) {
-                projectData = JSON.parse(JSON.stringify(defaultData));
+        function clearAllData() {
+            if(confirm("PERINGATAN: Ini akan menghapus SEMUA kegiatan dan milestone. Lanjutkan?")) {
+                projectData.tasks = [];
+                projectData.milestones = [];
+                
+                // Reset range ke bulan ini
+                const now = new Date();
+                chartRange = {
+                    startYear: now.getFullYear(),
+                    startMonth: now.getMonth(),
+                    endYear: now.getFullYear(),
+                    endMonth: now.getMonth()
+                };
+                
+                syncDropdownsWithState();
                 renderChart();
             }
         }
 
-        // Jalankan saat halaman dimuat
+        function hideEditor() {
+            document.getElementById('editorPanel').style.display = 'none';
+        }
+
+        // Jalankan
         init();
 
     </script>
